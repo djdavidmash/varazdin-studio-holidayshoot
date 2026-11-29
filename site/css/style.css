@@ -106,7 +106,21 @@ a { color: inherit; }
 .hero-lead { font-size: clamp(17px, 1.45vw, 19px); }
 .hero-lead .ln { display: block; text-wrap: balance; }
 @media (max-width: 374px) { .hero-lead { font-size: 16px; } }
-.fade-top { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%); mask-image: linear-gradient(180deg, transparent 0, #000 14%); }
+/* hero text always sits above the photos' shadows; the small tilted photo casts a tighter shadow when stacked */
+.hero > :not(.him) { position: relative; z-index: 1; }
+.tilt { box-shadow: 0 24px 48px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.3); }
+@media (max-width: 899px) { .tilt { box-shadow: 0 12px 22px -6px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.32); } }
+.fade-top { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--fade, 14%)); mask-image: linear-gradient(180deg, transparent 0, #000 var(--fade, 14%)); }
+
+/* scene cards: each set's photos cross-fade slowly; the incoming photo settles from a 4% zoom (js/main.js) */
+[data-slides] .slide { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+[data-slides] .slide.drop { top: var(--drop, 15%); height: auto; }   /* pushed down, top fading into the card: room for the caption */
+[data-slides] .slide:not(.is-on) { opacity: 0; }
+.js [data-slides] .slide { transform: scale(1.04); transition: opacity 1.6s ease, transform 0s linear 1.6s; }
+.js [data-slides] .slide.is-on { transform: none; transition: opacity 1.6s ease, transform 7s cubic-bezier(.25, .6, .3, 1); }
+.dots { position: absolute; left: 50%; bottom: 14px; display: flex; gap: 6px; transform: translateX(-50%); filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); pointer-events: none; }
+.dots i { width: 6px; height: 6px; border-radius: 999px; background: rgba(248,239,226,.5); transition: width .6s var(--ease), background-color .6s ease; }
+.dots i.on { width: 18px; background: #f8efe2; }
 .bk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .bk-side { display: contents; }
 .bk-intro { order: 1; }
@@ -285,4 +299,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
   .time, #done, #formError, .swap { animation: none !important; }
   .collapse, .collapse-inner > *, .tile .check { transition: none !important; }
   details summary svg, .tile, .chip, .cta, .submit { transition: none !important; }
+  .js [data-slides] .slide, .js [data-slides] .slide.is-on { transform: none; transition: opacity .6s ease; }
+  .dots i { transition: none; }
 }

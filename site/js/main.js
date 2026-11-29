@@ -241,6 +241,95 @@
     requestAnimationFrame(() => canvas.classList.add('on'));
   }
 
+  /* ---------- Scene cards: each set's photos cross-fade on their own ---------- */
+  // One photo change at a time across the page, only while the card is on screen and the tab is visible;
+  // paused under the mouse; a tap shows the next photo. With "reduce motion" the cards change only on tap.
+  const HOLD = 5500; // ms each photo stays (the fade itself is 1.6 s, in CSS)
+  const GAP = 2600; // two cards never change at the same moment
+  const shows = $$('[data-slides]')
+    .map((fig) => ({ fig, slides: $$('.slide', fig), dots: $$('.dots i', fig), at: 0, visible: false, since: 0, hover: false, busy: false }))
+    .filter((s) => s.slides.length > 1);
+  let lastChange = 0;
+  let ticker = 0;
+
+  const whenLoaded = (img) => new Promise((done) => {
+    const ok = () => (img.decode ? img.decode().then(() => done(true), () => done(true)) : done(true));
+    if (img.complete) {
+      if (img.naturalWidth) ok();
+      else done(false);
+      return;
+    }
+    img.addEventListener('load', ok, { once: true });
+    img.addEventListener('error', () => done(false), { once: true });
+  });
+
+  const nextOf = (s) => {
+    for (let k = 1; k < s.slides.length; k += 1) {
+      const i = (s.at + k) % s.slides.length;
+      if (!s.slides[i].dataset.broken) return i;
+    }
+    return s.at;
+  };
+
+  async function showSlide(s, to) {
+    if (s.busy || to === s.at) return;
+    s.busy = true;
+    lastChange = performance.now();
+    const next = s.slides[to];
+    if (next.loading === 'lazy' && !next.complete) next.loading = 'eager';
+    const ok = await whenLoaded(next);
+    s.busy = false;
+    if (!ok) {
+      next.dataset.broken = '1';
+      return;
+    }
+    s.slides[s.at].classList.remove('is-on');
+    next.classList.add('is-on');
+    s.dots.forEach((d, i) => d.classList.toggle('on', i === to));
+    s.at = to;
+    s.since = lastChange = performance.now();
+  }
+
+  function tick() {
+    const t = performance.now();
+    if (document.hidden || t - lastChange < GAP) return;
+    const due = shows
+      .filter((s) => s.visible && !s.hover && !s.busy && t - s.since >= HOLD)
+      .sort((a, b) => a.since - b.since)[0];
+    if (due) showSlide(due, nextOf(due));
+  }
+
+  shows.forEach((s) => {
+    s.fig.addEventListener('click', () => showSlide(s, nextOf(s)));
+    s.fig.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') s.hover = true; });
+    s.fig.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      s.hover = false;
+      s.since = Math.max(s.since, performance.now() - HOLD + 1500); // a moment before it moves on
+    });
+  });
+
+  if (shows.length && !reduceMotion && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        const s = shows.find((x) => x.fig === e.target);
+        const visible = e.isIntersecting && e.intersectionRatio >= 0.4;
+        if (visible && !s.visible) s.since = Math.max(s.since, performance.now()); // full hold once it comes into view
+        s.visible = visible;
+      });
+      const any = shows.some((s) => s.visible);
+      if (any && !ticker) ticker = setInterval(tick, 250);
+      else if (!any && ticker) {
+        clearInterval(ticker);
+        ticker = 0;
+      }
+    }, { threshold: [0, 0.4, 0.7] });
+    shows.forEach((s) => io.observe(s.fig));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) shows.forEach((s) => { s.since = Math.max(s.since, performance.now() - HOLD + 2000); });
+    });
+  }
+
   /* ---------- FAQ: smooth accordion, one answer open at a time ---------- */
   const faqItems = $$('.faq-item');
   faqItems.forEach((d) => d.removeAttribute('name')); // native grouping would close others without animation
