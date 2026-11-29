@@ -133,17 +133,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .step-num { width: 24px; height: 24px; border-radius: 999px; background: var(--sel); color: var(--on-sel); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
 .step-sub { font-weight: 500; color: var(--ink-soft); }
 
-.tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 7px 7px 12px; border: 2px solid var(--field-line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, box-shadow .25s var(--ease), background-color .2s, transform .25s var(--ease); }
+.tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 7px 7px 12px; border: 2px solid var(--field-line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .3s ease, box-shadow .4s var(--ease), background-color .3s ease, transform .3s var(--ease); }
 .tile[aria-pressed="true"] { border-color: var(--sel); background: #fff; box-shadow: 0 16px 34px rgba(0,0,0,.16); }
 .tile-name { padding: 0 5px; font-size: 15px; font-weight: 800; }
 .tile-meta { padding: 0 5px; font-size: 13px; color: var(--ink-soft); }
 .tile-price { padding: 4px 5px 0; font-family: "Playfair Display", Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1; }
-.tile .check { position: absolute; bottom: 12px; right: 12px; width: 26px; height: 26px; border-radius: 999px; background: var(--sel); display: none; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.tile .check { position: absolute; bottom: 12px; right: 12px; width: 26px; height: 26px; border-radius: 999px; background: var(--sel); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.25); opacity: 0; transform: scale(.4); transition: opacity .2s ease, transform .5s cubic-bezier(.34, 1.56, .64, 1); }
 .tile .check svg { stroke: var(--on-sel); }
-.tile[aria-pressed="true"] .check { display: flex; }
+.tile[aria-pressed="true"] .check { opacity: 1; transform: none; }
 .badge { position: absolute; left: 7px; bottom: 7px; padding: 4px 9px; border-radius: 999px; background: var(--badge); color: var(--on-badge); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
 
-.chip { border: 1px solid var(--field-line); background: var(--field); color: var(--ink); font: inherit; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.chip { border: 1px solid var(--field-line); background: var(--field); color: var(--ink); font: inherit; cursor: pointer; transition: background-color .28s ease, border-color .28s ease, color .28s ease, transform .25s var(--ease); }
 .chip[aria-pressed="true"] { border-color: var(--sel); background: var(--sel); color: var(--on-sel); }
 .scene-chip { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 10px 6px 6px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .scene-chip img { width: 30px; height: 30px; border-radius: 999px; object-fit: cover; }
@@ -250,11 +250,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .no-anim [data-reveal], .no-anim img[loading="lazy"] { opacity: 1 !important; transform: none !important; }
 
 /* small interface motion */
+/* sections that slide open/closed (set chips, 8-people note) */
+.collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
+.collapse[data-open="true"] { grid-template-rows: 1fr; }
+.collapse-inner { min-height: 0; overflow: hidden; margin: 0 -6px -6px; padding: 0 6px 6px; }
+.collapse-inner > * { opacity: 0; transform: translate3d(0, -8px, 0); transition: opacity .2s ease, transform .5s var(--ease); }
+.collapse[data-open="true"] .collapse-inner > * { opacity: 1; transform: none; transition: opacity .4s ease .1s, transform .5s var(--ease); }
+/* text that changes (summary, price, people, button label) cross-fades */
+@keyframes swapIn { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
+#sumLine, #sumPkg, #sumPrice, #peopleOut, #slotsLeft, .submit-label { display: inline-block; }
+.swap { animation: swapIn .45s var(--ease) backwards; }
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
-#sceneGroup:not([hidden]) { animation: rise .35s var(--ease) both; }
-.time { animation: rise .35s var(--ease) both; }
-#done:not([hidden]), #formError:not([hidden]) { animation: rise .5s var(--ease) both; }
-.cta, .btn-line, .submit, .again, .stepper { transition: transform .25s var(--ease), box-shadow .25s var(--ease), filter .25s ease, background-color .2s ease; }
+.time { animation: rise .35s var(--ease) backwards; }
+#done:not([hidden]), #formError:not([hidden]) { animation: rise .5s var(--ease) backwards; }
+.cta, .btn-line, .submit, .again, .stepper { transition: transform .25s var(--ease), box-shadow .35s var(--ease), filter .25s ease, background-color .35s ease, color .35s ease, opacity .25s ease; }
 @media (hover: hover) {
   .cta:hover { transform: translateY(-2px); filter: brightness(1.05); }
   .btn-line:hover { background-color: rgba(255,255,255,.06); }
@@ -268,6 +277,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
   html { scroll-behavior: auto; }
   .snow { display: none; }
   .js header.lift, .js .hero > *, .js .devbar, .js .mbar, .js [data-reveal] { transform: none !important; transition: opacity .3s ease !important; transition-delay: 0s !important; }
-  #sceneGroup, .time, #done, #formError { animation: none !important; }
+  .time, #done, #formError, .swap { animation: none !important; }
+  .collapse, .collapse-inner > *, .tile .check { transition: none !important; }
   details summary svg, .tile, .chip, .cta, .submit { transition: none !important; }
 }

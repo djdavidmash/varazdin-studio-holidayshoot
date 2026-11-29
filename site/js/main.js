@@ -286,7 +286,7 @@
   const el = {
     card: $('.bk-card'),
     tiles: $$('[data-pkg]', form),
-    sceneGroup: $('#sceneGroup'),
+    sceneCollapse: $('#sceneCollapse'),
     scenes: $$('[data-scene]', form),
     days: $('#days'),
     daysPrev: $('.days-nav.prev'),
@@ -297,11 +297,12 @@
     dec: $('#dec'),
     inc: $('#inc'),
     peopleOut: $('#peopleOut'),
-    maxNote: $('#maxNote'),
+    maxCollapse: $('#maxCollapse'),
     sumLine: $('#sumLine'),
     sumPkg: $('#sumPkg'),
     sumPrice: $('#sumPrice'),
     submit: $('#submitBtn'),
+    submitLabel: $('.submit-label'),
     error: $('#formError'),
     done: $('#done'),
     doneTitle: $('#doneTitle'),
@@ -324,6 +325,40 @@
     };
   }
 
+  let ready = false; // no animations for the very first render
+
+  // text that changes cross-fades instead of snapping
+  const swap = (node, text) => {
+    if (node.textContent === text) return;
+    node.textContent = text;
+    if (!ready || reduceMotion) return;
+    node.classList.remove('swap');
+    void node.offsetWidth; // restart the animation
+    node.classList.add('swap');
+  };
+
+  // slide a .collapse wrapper open or closed
+  const setOpen = (node, open) => {
+    node.dataset.open = String(open);
+    node.inert = !open;
+  };
+
+  // change content, then glide from the old height to the new one
+  function animateHeight(node, change) {
+    if (!ready || reduceMotion || !node.animate) {
+      change();
+      return;
+    }
+    const from = node.getBoundingClientRect().height;
+    change();
+    const to = node.getBoundingClientRect().height;
+    if (Math.abs(from - to) < 1) return;
+    const prev = node.style.overflow;
+    node.style.overflow = 'hidden';
+    const anim = node.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 450, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+    anim.onfinish = anim.oncancel = () => { node.style.overflow = prev; };
+  }
+
   function renderDays() {
     if (!days.length) {
       el.days.innerHTML = '<p class="empty">Trenutno nema slobodnih termina.</p>';
@@ -341,7 +376,7 @@
         revealDay(b);
         state.day = i;
         state.time = null;
-        renderTimes();
+        animateHeight(el.times, renderTimes);
         update();
       });
       el.days.append(b);
@@ -391,7 +426,7 @@
       });
       el.times.append(b);
     });
-    el.slotsLeft.textContent = `${n} ${plural(n, 'slobodan termin', 'slobodna termina', 'slobodnih termina')}`;
+    swap(el.slotsLeft, `${n} ${plural(n, 'slobodan termin', 'slobodna termina', 'slobodnih termina')}`);
   }
 
   function update() {
@@ -399,23 +434,23 @@
     const n = state.people;
 
     el.tiles.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pkg === state.pkg)));
-    el.sceneGroup.hidden = state.pkg !== 'one';
+    setOpen(el.sceneCollapse, state.pkg === 'one');
     el.scenes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === state.scene)));
     $$('.day', el.days).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === state.day)));
     $$('.time', el.times).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === state.time)));
 
-    el.peopleOut.textContent = `${n} ${plural(n, 'osoba', 'osobe', 'osoba')}`;
+    swap(el.peopleOut, `${n} ${plural(n, 'osoba', 'osobe', 'osoba')}`);
     el.dec.disabled = n <= 1;
     el.inc.disabled = n >= MAX_PEOPLE;
-    el.maxNote.hidden = n < MAX_PEOPLE;
+    setOpen(el.maxCollapse, n >= MAX_PEOPLE);
 
-    el.sumLine.textContent = x.line;
-    el.sumPkg.textContent = x.pkgShort;
-    el.sumPrice.textContent = x.price;
+    swap(el.sumLine, x.line);
+    swap(el.sumPkg, x.pkgShort);
+    swap(el.sumPrice, x.price);
 
     if (!sending) {
       el.submit.disabled = !state.time;
-      el.submit.textContent = state.time ? 'Rezerviraj termin' : 'Odaberite sat';
+      swap(el.submitLabel, state.time ? 'Rezerviraj termin' : 'Odaberite sat');
     }
 
     // Hidden fields that Netlify Forms stores with each booking
@@ -433,8 +468,10 @@
     // keep "Zeleni kutak", "30 min", "180 €" together when the line wraps
     const keep = (s) => s.replace(/(Bordo|Zeleni|Obje) (baršun|kutak|scene)/g, '$1\u00a0$2').replace(/(\d+) (min|€)/g, '$1\u00a0$2');
     el.doneLine.textContent = keep(`${x.line} · ${x.pkgShort} · ${x.price}`);
-    form.hidden = true;
-    el.done.hidden = false;
+    animateHeight(el.card, () => {
+      form.hidden = true;
+      el.done.hidden = false;
+    });
     el.card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     el.doneTitle.focus({ preventScroll: true });
   }
@@ -444,8 +481,10 @@
   el.dec.addEventListener('click', () => { state.people = Math.max(1, state.people - 1); update(); });
   el.inc.addEventListener('click', () => { state.people = Math.min(MAX_PEOPLE, state.people + 1); update(); });
   el.again.addEventListener('click', () => {
-    el.done.hidden = true;
-    form.hidden = false;
+    animateHeight(el.card, () => {
+      el.done.hidden = true;
+      form.hidden = false;
+    });
     update();
   });
 
@@ -465,7 +504,7 @@
     el.error.hidden = true;
     el.submit.disabled = true;
     el.submit.setAttribute('aria-busy', 'true');
-    el.submit.textContent = 'Šaljemo…';
+    swap(el.submitLabel, 'Šaljemo…');
     try {
       const res = await fetch('/', {
         method: 'POST',
@@ -486,6 +525,7 @@
   renderDays();
   renderTimes();
   update();
+  ready = true;
 
   el.days.addEventListener('scroll', updateDayEdges, { passive: true });
   window.addEventListener('resize', updateDayEdges);

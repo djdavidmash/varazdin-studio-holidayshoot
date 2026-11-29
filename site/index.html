@@ -184,9 +184,13 @@
 <span class="check" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
 </button>
 </div>
-<div id="sceneGroup" role="group" aria-label="Odaberite set" hidden style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+<div id="sceneCollapse" class="collapse" data-open="false" inert>
+<div class="collapse-inner">
+<div id="sceneGroup" role="group" aria-label="Odaberite set" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 10px">
 <button type="button" class="chip scene-chip" data-scene="bordo" aria-pressed="true"><img src="/img/bordo-set.webp" alt="" loading="lazy" decoding="async" style="object-position: 45% 85%">Bordo baršun</button>
 <button type="button" class="chip scene-chip" data-scene="zeleni" aria-pressed="false"><img src="/img/zeleni-fotelja.webp" alt="" loading="lazy" decoding="async" style="object-position: 50% 45%">Zeleni kutak</button>
+</div>
+</div>
 </div>
 </div>
 <div>
@@ -216,7 +220,11 @@
 <button type="button" class="stepper" id="inc" aria-label="Jedna osoba više">+</button>
 </div>
 </div>
-<p id="maxNote" hidden style="margin: -4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft)">Za više od 8 osoba nazovite nas: <a href="tel:+385955010206" style="color: var(--sel); font-weight: 800">+385 95 501 0206</a></p>
+<div id="maxCollapse" class="collapse" data-open="false" inert style="margin-top: -12px">
+<div class="collapse-inner">
+<p id="maxNote" style="margin: 0; padding-top: 8px; font-size: 13px; line-height: 1.5; color: var(--ink-soft)">Za više od 8 osoba nazovite nas: <a href="tel:+385955010206" style="color: var(--sel); font-weight: 800">+385 95 501 0206</a></p>
+</div>
+</div>
 <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 500; cursor: pointer"><input type="checkbox" name="ljubimac" value="Da" style="width: 20px; height: 20px; margin: 0; accent-color: var(--sel)">Dolazimo i s kućnim ljubimcem<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--sel)"><circle cx="5.5" cy="10.5" r="2"></circle><circle cx="9.2" cy="5.8" r="2"></circle><circle cx="14.8" cy="5.8" r="2"></circle><circle cx="18.5" cy="10.5" r="2"></circle><path d="M12 11.5c-2.6 0-5.2 3.2-5.2 5.9 0 1.6 1.1 2.6 2.6 2.6 1 0 1.7-.5 2.6-.5s1.6.5 2.6.5c1.5 0 2.6-1 2.6-2.6 0-2.7-2.6-5.9-5.2-5.9z"></path></svg></label>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
@@ -228,7 +236,7 @@
 </div>
 <span id="sumPrice" style="flex: 0 0 auto; font-family: 'Playfair Display', Georgia, serif; font-size: 30px; font-weight: 600">240 €</span>
 </div>
-<button type="submit" id="submitBtn" class="submit" disabled>Odaberite sat</button>
+<button type="submit" id="submitBtn" class="submit" disabled><span class="submit-label">Odaberite sat</span></button>
 <p id="formError" role="alert" hidden style="margin: 0; text-align: center; font-size: 14px; line-height: 1.5; font-weight: 700; color: #a3283a">Rezervacija nije poslana. Provjerite internetsku vezu i pokušajte ponovno.</p>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--ink-soft)">
 <span style="display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--sel)"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"></path><path d="m8.8 12.2 2.2 2.2 4.4-4.6"></path></svg>Ništa ne plaćate unaprijed</span>
