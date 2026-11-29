@@ -94,16 +94,33 @@
   const mbar = $('.mbar');
   const heroCta = $('.hero .cta');
   const bookingSection = $('#rezervacija');
+  let barTimer = 0;
+  const setBar = (show) => {
+    if (!mbar) return;
+    clearTimeout(barTimer);
+    if (show) {
+      if (mbar.hidden) {
+        mbar.hidden = false;
+        void mbar.offsetWidth; // start from the hidden pose so it slides in
+      }
+      mbar.classList.add('show');
+    } else {
+      mbar.classList.remove('show');
+      // iOS 26 Safari paints its toolbar area in the colour of any bar attached to the bottom edge,
+      // even an invisible one, so take the bar out of the page once it has slid away
+      barTimer = setTimeout(() => { if (!mbar.classList.contains('show')) mbar.hidden = true; }, 500);
+    }
+  };
   if (mbar && heroCta && bookingSection && 'IntersectionObserver' in window) {
     const onScreen = new Set();
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
-      mbar.classList.toggle('show', onScreen.size === 0);
+      setBar(onScreen.size === 0);
     });
     io.observe(heroCta);
     io.observe(bookingSection);
-  } else if (mbar) {
-    mbar.classList.add('show');
+  } else {
+    setBar(true);
   }
 
   /* ---------- Snow: soft flakes on a canvas between the backgrounds and the content ---------- */
