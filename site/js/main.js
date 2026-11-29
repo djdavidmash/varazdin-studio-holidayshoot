@@ -90,6 +90,22 @@
     }
   });
 
+  /* ---------- Mobile booking bar: only while the hero button and the form are both off screen ---------- */
+  const mbar = $('.mbar');
+  const heroCta = $('.hero .cta');
+  const bookingSection = $('#rezervacija');
+  if (mbar && heroCta && bookingSection && 'IntersectionObserver' in window) {
+    const onScreen = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
+      mbar.classList.toggle('show', onScreen.size === 0);
+    });
+    io.observe(heroCta);
+    io.observe(bookingSection);
+  } else if (mbar) {
+    mbar.classList.add('show');
+  }
+
   /* ---------- Snow: soft flakes on a canvas between the backgrounds and the content ---------- */
   function startSnow() {
     if (reduceMotion || !window.requestAnimationFrame) return;
