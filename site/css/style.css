@@ -89,13 +89,6 @@ a { color: inherit; }
 /* ---------- Velvet texture ---------- */
 .tex { background-color: var(--bg); background-image: var(--tex-overlay), url(/img/barsun.webp); background-size: auto, 360px; background-blend-mode: var(--tex-blend); }
 
-/* ---------- Snow ---------- */
-.snow { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
-.flk { position: absolute; border-radius: 50%; will-change: transform; }
-@keyframes sf1 { 0% { transform: translate3d(0,0,0); opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } 100% { transform: translate3d(36px,560px,0); opacity: 0 } }
-@keyframes sf2 { 0% { transform: translate3d(0,0,0); opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } 100% { transform: translate3d(-28px,560px,0); opacity: 0 } }
-@keyframes sf3 { 0% { transform: translate3d(0,0,0); opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } 100% { transform: translate3d(12px,560px,0); opacity: 0 } }
-
 /* ---------- Layout ---------- */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
 .arch { aspect-ratio: 1 / 1; object-position: 50% 100%; }
@@ -126,8 +119,11 @@ a { color: inherit; }
 
 details summary { cursor: pointer; list-style: none; }
 details summary::-webkit-details-marker { display: none; }
-details summary svg { flex: 0 0 auto; transition: transform .2s ease; }
+details summary svg { flex: 0 0 auto; transition: transform .35s var(--ease); }
 details[open] summary svg { transform: rotate(45deg); }
+.js .faq-item[open]:not(.is-open) summary svg { transform: none; }
+.js .faq-item.is-open summary svg { transform: rotate(45deg); }
+.faq-a { overflow: hidden; }
 
 button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #e2c286; outline-offset: 3px; }
 .bk-card :focus-visible { outline-color: var(--sel); }
@@ -137,7 +133,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .step-num { width: 24px; height: 24px; border-radius: 999px; background: var(--sel); color: var(--on-sel); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
 .step-sub { font-weight: 500; color: var(--ink-soft); }
 
-.tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 7px 7px 12px; border: 2px solid var(--field-line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 7px 7px 12px; border: 2px solid var(--field-line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, box-shadow .25s var(--ease), background-color .2s, transform .25s var(--ease); }
 .tile[aria-pressed="true"] { border-color: var(--sel); background: #fff; box-shadow: 0 16px 34px rgba(0,0,0,.16); }
 .tile-name { padding: 0 5px; font-size: 15px; font-weight: 800; }
 .tile-meta { padding: 0 5px; font-size: 13px; color: var(--ink-soft); }
@@ -175,8 +171,50 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .devbar button[aria-pressed="true"] { background: rgba(255,255,255,.12); color: var(--text); }
 .devbar .sw { width: 14px; height: 14px; border-radius: 999px; box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 
+
+/* ---------- Motion: layers, page reveal, scroll reveals ---------- */
+:root { --ease: cubic-bezier(.2, .7, .2, 1); }
+.lift { position: relative; z-index: 1; }
+.snow { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 2s ease; }
+.snow.on { opacity: 1; }
+
+/* hidden until fonts + hero photos are ready, then eased in (no font swap visible) */
+.js header.lift, .js .hero > *, .js .devbar { opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.js .mbar { opacity: 0; transform: translate3d(0, 100%, 0); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.is-ready header.lift, .is-ready .hero > *, .is-ready .devbar, .is-ready .mbar { opacity: 1; transform: none; }
+.is-ready .hero > :nth-child(1) { transition-delay: .08s; }
+.is-ready .hero > :nth-child(2) { transition-delay: .16s; }
+.is-ready .hero > :nth-child(3) { transition-delay: .26s; }
+.is-ready .hero > :nth-child(4) { transition-delay: .36s; }
+.is-ready .hero > :nth-child(5) { transition-delay: .44s; }
+.is-ready .hero > :nth-child(6) { transition-delay: .52s; }
+.is-ready .mbar { transition-delay: .7s; }
+
+.js [data-reveal] { opacity: 0; transform: translate3d(0, 22px, 0); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.js [data-reveal].in { opacity: 1; transform: none; }
+.js img[loading="lazy"] { transition: opacity .7s ease; }
+.js img[loading="lazy"]:not(.loaded) { opacity: 0; }
+.no-anim [data-reveal], .no-anim img[loading="lazy"] { opacity: 1 !important; transform: none !important; }
+
+/* small interface motion */
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 6px, 0); } }
+#sceneGroup:not([hidden]) { animation: rise .35s var(--ease) both; }
+.time { animation: rise .35s var(--ease) both; }
+#done:not([hidden]), #formError:not([hidden]) { animation: rise .5s var(--ease) both; }
+.cta, .btn-line, .submit, .again, .stepper { transition: transform .25s var(--ease), box-shadow .25s var(--ease), filter .25s ease, background-color .2s ease; }
+@media (hover: hover) {
+  .cta:hover { transform: translateY(-2px); filter: brightness(1.05); }
+  .btn-line:hover { background-color: rgba(255,255,255,.06); }
+  .tile:hover { transform: translateY(-2px); }
+  .chip:not([aria-pressed="true"]):hover { border-color: var(--sel); }
+  .submit:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.08); }
+}
+.cta:active, .submit:not(:disabled):active, .tile:active, .chip:active { transform: scale(.98); }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .flk { animation: none !important; opacity: .5; }
-  details summary svg, .tile, .chip { transition: none; }
+  .snow { display: none; }
+  .js header.lift, .js .hero > *, .js .devbar, .js .mbar, .js [data-reveal] { transform: none !important; transition: opacity .3s ease !important; transition-delay: 0s !important; }
+  #sceneGroup, .time, #done, #formError { animation: none !important; }
+  details summary svg, .tile, .chip, .cta, .submit { transition: none !important; }
 }

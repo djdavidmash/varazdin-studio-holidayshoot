@@ -28,6 +28,194 @@
   setTheme(root.dataset.theme, false);
   $$('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet, true)));
 
+  /* ---------- Page reveal: wait for fonts + hero photos (max 1.2 s), then ease in ---------- */
+  window.svReady = true;
+  const settle = (p) => p.then(() => {}, () => {});
+  const FACES = ['600 1em "Playfair Display"', 'italic 400 1em "Playfair Display"', '400 1em Manrope', '600 1em Manrope', '700 1em Manrope', '800 1em Manrope'];
+  const fontsReady = document.fonts && document.fonts.load
+    ? settle(Promise.all(FACES.map((f) => document.fonts.load(f))).then(() => document.fonts.ready))
+    : Promise.resolve();
+  const heroImages = $$('.him img').map((img) => settle(
+    (img.complete ? Promise.resolve() : new Promise((done) => {
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    })).then(() => (img.decode ? img.decode() : undefined))
+  ));
+  let revealed = false;
+  const reveal = () => {
+    if (revealed) return;
+    revealed = true;
+    requestAnimationFrame(() => {
+      root.classList.add('is-ready');
+      observeReveals();
+      startSnow();
+    });
+  };
+  Promise.race([Promise.all([fontsReady, ...heroImages]), new Promise((done) => setTimeout(done, 1200))]).then(reveal, reveal);
+
+  function observeReveals() {
+    const items = $$('[data-reveal]');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries
+        .filter((e) => e.isIntersecting)
+        .map((e) => e.target)
+        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+        .forEach((el, i) => {
+          el.style.transitionDelay = `${Math.min(i, 5) * 90}ms`;
+          el.classList.add('in');
+          io.unobserve(el);
+          setTimeout(() => { el.style.transitionDelay = ''; }, 1500);
+        });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    items.forEach((el) => io.observe(el));
+  }
+
+  // lazy photos fade in once loaded instead of popping
+  $$('img[loading="lazy"]').forEach((img) => {
+    const done = () => img.classList.add('loaded');
+    if (img.complete && img.naturalWidth) done();
+    else {
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    }
+  });
+
+  /* ---------- Snow: soft flakes on a canvas between the backgrounds and the content ---------- */
+  function startSnow() {
+    if (reduceMotion || !window.requestAnimationFrame) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'snow';
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    document.body.append(canvas);
+
+    // one soft round sprite, drawn at different sizes and opacities
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 64;
+    const sctx = sprite.getContext('2d');
+    const grad = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.3, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.65, 'rgba(255,255,255,0.22)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 64, 64);
+
+    let w = 0;
+    let h = 0;
+    let raf = 0;
+    let last = performance.now();
+    let lastScroll = window.scrollY;
+    const flakes = [];
+
+    function place(f, anywhere) {
+      const z = Math.random(); // 0 = far away, 1 = close
+      const bokeh = Math.random() < 0.06; // a few big out-of-focus flakes for depth
+      f.depth = bokeh ? 1 : z;
+      f.size = bokeh ? 16 + Math.random() * 14 : 3 + z * z * 8;
+      f.alpha = bokeh ? 0.08 + Math.random() * 0.1 : 0.22 + z * 0.5;
+      f.speed = bokeh ? 26 + Math.random() * 16 : 10 + z * 32;
+      f.sway = 6 + Math.random() * 20;
+      f.omega = 0.4 + Math.random() * 0.9;
+      f.phase = Math.random() * Math.PI * 2;
+      f.x = Math.random() * w;
+      f.y = anywhere ? Math.random() * h : -f.size - Math.random() * 80;
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(120, Math.max(40, (w * h) / 11000)));
+      while (flakes.length < count) {
+        const f = {};
+        place(f, true);
+        flakes.push(f);
+      }
+      flakes.length = count;
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const dy = window.scrollY - lastScroll; // flakes drift a little with the page (depth)
+      lastScroll = window.scrollY;
+      const t = now / 1000;
+      const wind = Math.sin(t * 0.08) * 10;
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.y += f.speed * dt - dy * (0.08 + f.depth * 0.3);
+        f.x += wind * (0.3 + f.depth) * dt;
+        if (f.y > h + f.size) place(f, false);
+        else if (f.y < -f.size - 90) f.y = h + f.size;
+        if (f.x < -40) f.x += w + 80;
+        else if (f.x > w + 40) f.x -= w + 80;
+        const x = f.x + Math.sin(t * f.omega + f.phase) * f.sway;
+        ctx.globalAlpha = f.alpha;
+        ctx.drawImage(sprite, x - f.size / 2, f.y - f.size / 2, f.size, f.size);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    });
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, 150);
+    });
+    resize();
+    raf = requestAnimationFrame(frame);
+    requestAnimationFrame(() => canvas.classList.add('on'));
+  }
+
+  /* ---------- FAQ: smooth accordion, one answer open at a time ---------- */
+  const faqItems = $$('.faq-item');
+  faqItems.forEach((d) => d.removeAttribute('name')); // native grouping would close others without animation
+
+  function toggleFaq(d, opening) {
+    const body = $('.faq-a', d);
+    d.classList.toggle('is-open', opening);
+    if (reduceMotion || !body.animate) {
+      d.open = opening;
+      return;
+    }
+    const from = d.anim ? body.getBoundingClientRect().height : (opening ? 0 : body.scrollHeight);
+    if (d.anim) d.anim.cancel();
+    if (opening) d.open = true;
+    const to = opening ? body.scrollHeight : 0;
+    d.anim = body.animate(
+      [{ height: `${from}px`, opacity: from ? 1 : 0 }, { height: `${to}px`, opacity: opening ? 1 : 0 }],
+      { duration: opening ? 420 : 320, easing: 'cubic-bezier(.2, .7, .2, 1)' }
+    );
+    d.anim.onfinish = () => {
+      d.anim = null;
+      if (!opening) d.open = false;
+    };
+  }
+
+  faqItems.forEach((d) => {
+    $('summary', d).addEventListener('click', (event) => {
+      event.preventDefault();
+      const opening = !d.classList.contains('is-open');
+      if (opening) faqItems.forEach((o) => { if (o !== d && o.classList.contains('is-open')) toggleFaq(o, false); });
+      toggleFaq(d, opening);
+    });
+  });
+
   /* ---------- Booking ---------- */
   const form = $('#booking');
   if (!form) return;
@@ -145,6 +333,7 @@
       b.className = 'chip time';
       b.dataset.t = t;
       b.textContent = t;
+      b.style.animationDelay = `${el.times.children.length * 35}ms`;
       b.addEventListener('click', () => {
         state.time = t;
         update();
