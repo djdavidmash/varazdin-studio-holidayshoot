@@ -88,13 +88,6 @@ a { color: inherit; }
 
 /* ---------- Velvet texture ---------- */
 .tex { background-color: var(--bg); background-image: var(--tex-overlay), url(/img/barsun.webp); background-size: auto, 360px; background-blend-mode: var(--tex-blend); }
-.soft-tex { position: relative; isolation: isolate; }
-.soft-tex::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background-color: var(--bg); background-image: var(--tex-overlay), url(/img/barsun.webp); background-size: auto, 360px; background-blend-mode: var(--tex-blend);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 160px, #000 calc(100% - 160px), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 160px, #000 calc(100% - 160px), transparent 100%);
-}
 
 /* ---------- Snow ---------- */
 .snow { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
