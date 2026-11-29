@@ -24,7 +24,7 @@ netlify.toml        publish dir and cache headers
 - **Max people (8):** `MAX_PEOPLE` in `site/js/main.js` and the note text in `index.html`.
 - **Colours:** the two `--…` variable blocks at the top of `site/css/style.css`.
 - **Snow:** drawn on a canvas behind the content, only over sections marked `data-snow` (hero and scenes). Sections with class `panel` sit above it.
-- **Scene photos:** each scene card (`figure[data-slides]` in `index.html`) holds its photos as `<img class="slide">`; the first one has `is-on`. Add or remove an `<img class="slide">` and keep the number of `<i>` in its `.dots` the same. Photos change every 5.5 s, one card at a time, only while the card is on screen; tapping a card shows the next photo. Timing: `HOLD` and `GAP` in `site/js/main.js`.
+- **Scene photos:** each scene card (`figure[data-slides]` in `index.html`) plays its photos like stories: a bar at the top fills while the photo slowly zooms, then the next photo fades in. Photos are the `<img class="slide">` inside the card (the first has `is-on`; `data-kb` = zoom `in`/`out`, `transform-origin` = the point it zooms around). Add or remove a photo and keep one `<i><b></b></i>` per photo in its `.bars`. The cards take turns, run only while on screen, freeze under the mouse; tap right = next, tap left = back. Timing: `HOLD`, `FADE`, `GAP`, `ZOOM` in `site/js/main.js`.
 
 ## Colour toggle (development only)
 

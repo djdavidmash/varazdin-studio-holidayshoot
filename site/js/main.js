@@ -241,16 +241,20 @@
     requestAnimationFrame(() => canvas.classList.add('on'));
   }
 
-  /* ---------- Scene cards: each set's photos cross-fade on their own ---------- */
-  // One photo change at a time across the page, only while the card is on screen and the tab is visible;
-  // paused under the mouse; a tap shows the next photo. With "reduce motion" the cards change only on tap.
-  const HOLD = 5500; // ms each photo stays (the fade itself is 1.6 s, in CSS)
-  const GAP = 2600; // two cards never change at the same moment
+  /* ---------- Scene cards: each set's photos play like stories ---------- */
+  // A bar at the top fills while the photo slowly zooms, then the next photo cross-fades in.
+  // Runs only while the card is on screen and the tab is visible, freezes under the mouse,
+  // and the two cards take turns. Tap the right side for the next photo, the left side to go back.
+  // With "reduce motion": no zoom and no auto-play, the photos change on tap.
+  const HOLD = 5000; // ms each photo stays before the next one fades in (the bar's fill time)
+  const FADE = 1500; // cross-fade, as in the CSS transition on .slide
+  const GAP = 1800; // the two cards never change within this time of each other
+  const ZOOM = 1.08; // slow zoom range
   const shows = $$('[data-slides]')
-    .map((fig) => ({ fig, slides: $$('.slide', fig), dots: $$('.dots i', fig), at: 0, visible: false, since: 0, hover: false, busy: false }))
+    .map((fig) => ({ fig, slides: $$('.slide', fig), segs: $$('.bars b', fig), at: 0, visible: false, hover: false, started: false, busy: false, bar: null, zooms: new Map() }))
     .filter((s) => s.slides.length > 1);
-  let lastChange = 0;
-  let ticker = 0;
+  const live = (s) => s.visible && !s.hover && !document.hidden;
+  const timeLeft = (a) => a.effect.getComputedTiming().duration - a.currentTime;
 
   const whenLoaded = (img) => new Promise((done) => {
     const ok = () => (img.decode ? img.decode().then(() => done(true), () => done(true)) : done(true));
@@ -263,72 +267,130 @@
     img.addEventListener('error', () => done(false), { once: true });
   });
 
-  const nextOf = (s) => {
-    for (let k = 1; k < s.slides.length; k += 1) {
-      const i = (s.at + k) % s.slides.length;
+  const step = (s, dir) => {
+    const n = s.slides.length;
+    for (let k = 1; k < n; k += 1) {
+      const i = (s.at + dir * k + n * k) % n;
       if (!s.slides[i].dataset.broken) return i;
     }
     return s.at;
   };
 
-  async function showSlide(s, to) {
+  function zoomSlide(s, slide, duration) {
+    const old = s.zooms.get(slide);
+    if (old) old.cancel();
+    s.zooms.delete(slide);
+    if (reduceMotion || !slide.animate) return;
+    const zoomIn = slide.dataset.kb !== 'out';
+    const a = slide.animate(
+      [{ transform: `scale(${zoomIn ? 1 : ZOOM})` }, { transform: `scale(${zoomIn ? ZOOM : 1})` }],
+      { duration, easing: 'linear', fill: 'forwards' }
+    );
+    s.zooms.set(slide, a);
+    if (!live(s)) a.pause();
+  }
+
+  // bars before the current photo are full, the current one fills, the rest are empty
+  function startPhoto(s) {
+    s.segs.forEach((b, i) => {
+      if (b.anim) b.anim.cancel();
+      b.anim = null;
+      b.style.transform = i < s.at || (reduceMotion && i === s.at) ? 'scaleX(1)' : 'scaleX(0)';
+    });
+    s.bar = null;
+    const seg = s.segs[s.at];
+    if (reduceMotion || !seg || !seg.animate) return;
+    let hold = HOLD;
+    const end = performance.now() + hold;
+    const clash = shows.some((o) => o !== s && o.bar && o.bar.playState === 'running' && Math.abs(performance.now() + timeLeft(o.bar) - end) < GAP);
+    if (clash) hold += HOLD / 2; // keep the two cards half a beat apart
+    const bar = seg.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: hold, easing: 'linear', fill: 'forwards' });
+    seg.anim = bar;
+    s.bar = bar;
+    zoomSlide(s, s.slides[s.at], hold + FADE); // keeps moving through its fade-out
+    if (!live(s)) bar.pause();
+    bar.onfinish = () => { if (s.bar === bar) showPhoto(s, step(s, 1)); };
+  }
+
+  async function showPhoto(s, to) {
     if (s.busy || to === s.at) return;
     s.busy = true;
-    lastChange = performance.now();
     const next = s.slides[to];
     if (next.loading === 'lazy' && !next.complete) next.loading = 'eager';
     const ok = await whenLoaded(next);
     s.busy = false;
     if (!ok) {
       next.dataset.broken = '1';
+      if (s.bar && s.bar.playState === 'finished') {
+        const other = step(s, 1);
+        if (other !== s.at) showPhoto(s, other);
+        else startPhoto(s);
+      }
       return;
     }
-    s.slides[s.at].classList.remove('is-on');
+    const prev = s.slides[s.at];
+    const prevZoom = s.zooms.get(prev);
+    prev.classList.remove('is-on');
     next.classList.add('is-on');
-    s.dots.forEach((d, i) => d.classList.toggle('on', i === to));
     s.at = to;
-    s.since = lastChange = performance.now();
+    startPhoto(s);
+    // the outgoing photo keeps zooming while it fades out, then rests
+    if (prevZoom) {
+      setTimeout(() => {
+        if (s.zooms.get(prev) === prevZoom) {
+          prevZoom.cancel();
+          s.zooms.delete(prev);
+        }
+      }, FADE + 150);
+    }
   }
 
-  function tick() {
-    const t = performance.now();
-    if (document.hidden || t - lastChange < GAP) return;
-    const due = shows
-      .filter((s) => s.visible && !s.hover && !s.busy && t - s.since >= HOLD)
-      .sort((a, b) => a.since - b.since)[0];
-    if (due) showSlide(due, nextOf(due));
+  function syncShow(s) {
+    if (reduceMotion) return;
+    const on = live(s);
+    if (!s.started) {
+      if (!on) return;
+      s.started = true;
+      startPhoto(s);
+      return;
+    }
+    [s.bar, ...s.zooms.values()].forEach((a) => {
+      if (!a) return;
+      if (on && a.playState === 'paused') a.play();
+      else if (!on && a.playState === 'running') a.pause();
+    });
   }
 
   shows.forEach((s) => {
-    s.fig.addEventListener('click', () => showSlide(s, nextOf(s)));
-    s.fig.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') s.hover = true; });
+    if (reduceMotion && s.segs[0]) s.segs[0].style.transform = 'scaleX(1)';
+    s.fig.addEventListener('click', (e) => {
+      const r = s.fig.getBoundingClientRect();
+      showPhoto(s, step(s, e.clientX - r.left < r.width * 0.3 ? -1 : 1));
+    });
+    s.fig.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      s.hover = true;
+      syncShow(s);
+    });
     s.fig.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'mouse') return;
       s.hover = false;
-      s.since = Math.max(s.since, performance.now() - HOLD + 1500); // a moment before it moves on
+      syncShow(s);
     });
   });
-
-  if (shows.length && !reduceMotion && 'IntersectionObserver' in window) {
+  if (shows.length && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
         const s = shows.find((x) => x.fig === e.target);
-        const visible = e.isIntersecting && e.intersectionRatio >= 0.4;
-        if (visible && !s.visible) s.since = Math.max(s.since, performance.now()); // full hold once it comes into view
-        s.visible = visible;
+        s.visible = e.isIntersecting && e.intersectionRatio >= 0.4;
+        syncShow(s);
       });
-      const any = shows.some((s) => s.visible);
-      if (any && !ticker) ticker = setInterval(tick, 250);
-      else if (!any && ticker) {
-        clearInterval(ticker);
-        ticker = 0;
-      }
     }, { threshold: [0, 0.4, 0.7] });
     shows.forEach((s) => io.observe(s.fig));
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) shows.forEach((s) => { s.since = Math.max(s.since, performance.now() - HOLD + 2000); });
-    });
+  } else {
+    shows.forEach((s) => { s.visible = true; syncShow(s); });
   }
+  document.addEventListener('visibilitychange', () => shows.forEach(syncShow));
 
   /* ---------- FAQ: smooth accordion, one answer open at a time ---------- */
   const faqItems = $$('.faq-item');
