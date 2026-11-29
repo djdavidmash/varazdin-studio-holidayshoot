@@ -43,7 +43,7 @@
 <body>
 <div id="top" style="position: relative; min-height: 100vh; background: var(--bg); color: var(--text); font-family: Manrope, system-ui, sans-serif; overflow-x: clip">
 
-<div class="tex">
+<div class="tex" data-snow>
 <header class="lift" style="max-width: 1216px; margin: 0 auto; box-sizing: border-box; padding: 18px clamp(20px, 5vw, 48px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px">
 <a href="#top" aria-label="Studio Varaždin" style="display: flex; flex-direction: column; line-height: 1; text-decoration: none">
 <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.34em; text-transform: uppercase; color: var(--accent)">Studio</span>
@@ -86,7 +86,7 @@
 </section>
 </div>
 
-<section aria-label="Zašto Studio Varaždin" style="background: var(--band); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+<section class="panel" aria-label="Zašto Studio Varaždin" style="background: var(--band); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
 <div class="lift" style="max-width: 1216px; margin: 0 auto; box-sizing: border-box; padding: clamp(48px, 7vw, 88px) clamp(20px, 5vw, 48px); display: flex; flex-wrap: wrap; align-items: center; gap: 36px clamp(32px, 6vw, 96px)">
 <p data-reveal style="flex: 1 1 440px; min-width: 0; margin: 0; font-family: 'Playfair Display', Georgia, serif; line-height: 1.15; text-wrap: balance">
 <span style="display: block; font-size: clamp(20px, 2vw, 26px); font-weight: 500; color: var(--soft)">Svi se fotografiraju na trgu.</span>
@@ -99,7 +99,7 @@
 </div>
 </section>
 
-<section style="padding: clamp(56px, 8vw, 104px) clamp(20px, 5vw, 48px) clamp(48px, 6vw, 80px)">
+<section data-snow style="padding: clamp(56px, 8vw, 104px) clamp(20px, 5vw, 48px) clamp(48px, 6vw, 80px)">
 <div class="lift" style="max-width: 1120px; margin: 0 auto">
 <p data-reveal style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent)">Scene</p>
 <h2 data-reveal style="margin: 10px 0 0; font-family: 'Playfair Display', Georgia, serif; font-size: clamp(34px, 4.2vw, 54px); font-weight: 600; line-height: 1.1; text-wrap: balance">Dva seta, dva ugođaja.</h2>
@@ -124,7 +124,7 @@
 </div>
 </section>
 
-<section id="rezervacija" class="tex" style="border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: clamp(56px, 7vw, 96px) clamp(20px, 5vw, 48px) clamp(48px, 6vw, 80px); scroll-margin-top: 8px">
+<section id="rezervacija" class="tex panel" style="border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: clamp(56px, 7vw, 96px) clamp(20px, 5vw, 48px) clamp(48px, 6vw, 80px); scroll-margin-top: 8px">
 <div class="bk lift" style="max-width: 1120px; margin: 0 auto">
 <div class="bk-side">
 <div class="bk-intro" data-reveal style="min-width: 0">
@@ -191,7 +191,11 @@
 </div>
 <div>
 <p class="step-title"><span class="step-num" aria-hidden="true">2</span>Dan <span class="step-sub">· prosinac 2026.</span></p>
-<div id="days" role="group" aria-label="Slobodni dani" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-right: -4px"></div>
+<div class="days-wrap">
+<button type="button" class="days-nav prev" aria-label="Prethodni dani" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button>
+<div id="days" class="days-scroll" role="group" aria-label="Slobodni dani"></div>
+<button type="button" class="days-nav next" aria-label="Sljedeći dani" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+</div>
 </div>
 <div id="timeStep">
 <p class="step-title"><span class="step-num" aria-hidden="true">3</span>Sat <span class="step-sub">· <span id="slotsLeft"></span></span></p>
@@ -228,7 +232,8 @@
 <p id="formError" role="alert" hidden style="margin: 0; text-align: center; font-size: 14px; line-height: 1.5; font-weight: 700; color: #a3283a">Rezervacija nije poslana. Provjerite internetsku vezu i pokušajte ponovno.</p>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--ink-soft)">
 <span style="display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--sel)"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"></path><path d="m8.8 12.2 2.2 2.2 4.4-4.6"></path></svg>Ništa ne plaćate unaprijed</span>
-<span style="display: flex; align-items: center; gap: 8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--ink-soft)"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3.5 6.5 8.5 6.5 8.5-6.5"></path></svg>Potvrda i vodič za odjeću stižu na <span style="white-space: nowrap">e-mail</span></span>
+<span style="display: flex; align-items: center; gap: 8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--ink-soft)"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3.5 6.5 8.5 6.5 8.5-6.5"></path></svg><span>Potvrda i vodič za odjeću stižu na <span style="white-space: nowrap">e-mail</span></span></span>
+<span class="legal-note">Slanjem prihvaćate <a href="/uvjeti/" data-keep-theme>uvjete rezervacije</a> · <a href="/privatnost/" data-keep-theme>Privatnost</a></span>
 </div>
 </div>
 </form>
@@ -243,7 +248,7 @@
 </div>
 </section>
 
-<section style="padding: clamp(40px, 5vw, 72px) clamp(20px, 5vw, 48px) clamp(56px, 7vw, 96px)">
+<section class="panel solid" style="padding: clamp(40px, 5vw, 72px) clamp(20px, 5vw, 48px) clamp(56px, 7vw, 96px)">
 <div class="faq lift" style="max-width: 1120px; margin: 0 auto">
 <h2 data-reveal style="margin: 0 0 12px; font-family: 'Playfair Display', Georgia, serif; font-size: clamp(30px, 3.4vw, 44px); font-weight: 600; line-height: 1.15">Česta pitanja</h2>
 <div>
@@ -275,15 +280,15 @@
 </div>
 </section>
 
-<footer class="lift" style="border-top: 1px solid var(--line); padding: 44px clamp(20px, 5vw, 48px) 36px">
+<footer class="panel solid" style="border-top: 1px solid var(--line); padding: 44px clamp(20px, 5vw, 48px) 36px">
 <div style="max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 48px">
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: 'Playfair Display', Georgia, serif; font-size: 22px; font-weight: 600">Studio Varaždin</span><span style="font-size: 14px; color: var(--muted)">Božićno fotografiranje u Varaždinu</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px"><a href="tel:+385955010206" style="color: var(--accent)">+385 95 501 0206</a><a href="mailto:bhorvat124@gmail.com" style="color: var(--accent)">bhorvat124@gmail.com</a></div>
 </div>
-<p style="max-width: 1120px; margin: 28px auto 0; font-size: 12px; line-height: 1.6; color: var(--faint)">LOVEMENTS, obrt za usluge snimanja, vl. Bojan Horvat · Drenovec 127, 42223 Drenovec · OIB 71365460157 · <a href="https://varazdin.studio/rezervacije/cjenik/" style="color: var(--accent)">Cjenik usluga</a></p>
+<p style="max-width: 1120px; margin: 28px auto 0; font-size: 12px; line-height: 1.6; color: var(--faint)">LOVEMENTS, obrt za usluge snimanja, vl. Bojan Horvat · Drenovec 127, 42223 Drenovec · OIB 71365460157 · <a href="https://varazdin.studio/rezervacije/cjenik/" style="color: var(--accent)">Cjenik usluga</a> · <a href="/uvjeti/" data-keep-theme style="color: var(--accent)">Uvjeti rezervacije</a> · <a href="/privatnost/" data-keep-theme style="color: var(--accent)">Obavijest o privatnosti</a></p>
 </footer>
 
-<div class="devbar lift" role="region" aria-label="Pregled boja">
+<div class="devbar panel solid" role="region" aria-label="Pregled boja">
 <span>Pregled boja · samo za razvoj</span>
 <div class="devbar-group" role="group" aria-label="Boja stranice">
 <button type="button" data-theme-set="bordo" aria-pressed="true"><span class="sw" style="background: #5a1426"></span>Bordo</button>

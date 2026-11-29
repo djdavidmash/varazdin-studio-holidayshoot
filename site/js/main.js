@@ -17,6 +17,12 @@
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = THEME_BG[name];
     $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === name)));
+    $$('a[data-keep-theme]').forEach((a) => {
+      const url = new URL(a.getAttribute('href'), location.href);
+      if (name === 'bordo') url.searchParams.delete('boja');
+      else url.searchParams.set('boja', name);
+      a.setAttribute('href', url.pathname + url.search + url.hash);
+    });
     if (updateUrl) {
       const url = new URL(location.href);
       if (name === 'bordo') url.searchParams.delete('boja');
@@ -162,23 +168,43 @@
         ctx.globalAlpha = f.alpha;
         ctx.drawImage(sprite, x - f.size / 2, f.y - f.size / 2, f.size, f.size);
       }
-      raf = requestAnimationFrame(frame);
+      if (running) raf = requestAnimationFrame(frame);
     }
 
-    document.addEventListener('visibilitychange', () => {
-      cancelAnimationFrame(raf);
-      if (!document.hidden) {
+    // run only while a snowy section (hero, scenes) is on screen and the tab is visible
+    let running = false;
+    let zonesInView = true;
+    const sync = () => {
+      const on = zonesInView && !document.hidden;
+      if (on === running) return;
+      running = on;
+      if (on) {
         last = performance.now();
+        lastScroll = window.scrollY;
         raf = requestAnimationFrame(frame);
+      } else {
+        cancelAnimationFrame(raf);
+        ctx.clearRect(0, 0, w, h);
       }
-    });
+    };
+    const zones = $$('[data-snow]');
+    if ('IntersectionObserver' in window && zones.length) {
+      const seen = new Set();
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+        zonesInView = seen.size > 0;
+        sync();
+      });
+      zones.forEach((z) => io.observe(z));
+    }
+    document.addEventListener('visibilitychange', sync);
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(resize, 150);
     });
     resize();
-    raf = requestAnimationFrame(frame);
+    sync();
     requestAnimationFrame(() => canvas.classList.add('on'));
   }
 
@@ -263,6 +289,8 @@
     sceneGroup: $('#sceneGroup'),
     scenes: $$('[data-scene]', form),
     days: $('#days'),
+    daysPrev: $('.days-nav.prev'),
+    daysNext: $('.days-nav.next'),
     timeStep: $('#timeStep'),
     times: $('#times'),
     slotsLeft: $('#slotsLeft'),
@@ -310,6 +338,7 @@
       b.setAttribute('aria-label', `${WDL[day.wd]}, ${day.d}. ${MONTHS[day.m - 1]}`);
       b.innerHTML = `<span class="wd">${WD[day.wd]}</span><span class="dn">${day.d}.</span>`;
       b.addEventListener('click', () => {
+        revealDay(b);
         state.day = i;
         state.time = null;
         renderTimes();
@@ -317,6 +346,28 @@
       });
       el.days.append(b);
     });
+  }
+
+  function updateDayEdges() {
+    const sc = el.days;
+    const max = sc.scrollWidth - sc.clientWidth;
+    const left = sc.scrollLeft > 2;
+    const right = sc.scrollLeft < max - 2;
+    sc.toggleAttribute('data-more-left', left);
+    sc.toggleAttribute('data-more-right', right);
+    el.daysPrev.hidden = !left;
+    el.daysNext.hidden = !right;
+  }
+
+  function revealDay(b) {
+    const sc = el.days;
+    const pad = 44; // keep clear of the fade
+    const start = b.offsetLeft - sc.offsetLeft;
+    const end = start + b.offsetWidth;
+    let target = null;
+    if (start - sc.scrollLeft < pad) target = start - pad;
+    else if (end - sc.scrollLeft > sc.clientWidth - pad) target = end - sc.clientWidth + pad;
+    if (target !== null) sc.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
   function renderTimes() {
@@ -435,4 +486,11 @@
   renderDays();
   renderTimes();
   update();
+
+  el.days.addEventListener('scroll', updateDayEdges, { passive: true });
+  window.addEventListener('resize', updateDayEdges);
+  const pageBy = (dir) => el.days.scrollBy({ left: dir * el.days.clientWidth * 0.75, behavior: reduceMotion ? 'auto' : 'smooth' });
+  el.daysPrev.addEventListener('click', () => pageBy(-1));
+  el.daysNext.addEventListener('click', () => pageBy(1));
+  updateDayEdges();
 })();

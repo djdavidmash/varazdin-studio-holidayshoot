@@ -7,6 +7,8 @@ Landing page for Studio Varaždin's Christmas studio sessions (Advent 2026). Pla
 ```
 site/
   index.html        page markup (Croatian)
+  uvjeti/           Uvjeti rezervacije (booking terms)
+  privatnost/       Obavijest o privatnosti (privacy notice)
   css/style.css     styles + both colour schemes (CSS variables)
   js/termini.js     available days and times  ← edit this to change the calendar
   js/main.js        booking form logic + colour toggle
@@ -21,6 +23,7 @@ netlify.toml        publish dir and cache headers
 - **Prices / package names:** the tiles in `site/index.html` plus `PACKAGES` in `site/js/main.js`.
 - **Max people (8):** `MAX_PEOPLE` in `site/js/main.js` and the note text in `index.html`.
 - **Colours:** the two `--…` variable blocks at the top of `site/css/style.css`.
+- **Snow:** drawn on a canvas behind the content, only over sections marked `data-snow` (hero and scenes). Sections with class `panel` sit above it.
 
 ## Colour toggle (development only)
 
@@ -34,7 +37,8 @@ Submissions are listed under Netlify → Forms. Turn on email notifications ther
 
 ## Before go-live
 
-- [ ] Remove `<meta name="robots" content="noindex, nofollow">` from `index.html`
+- [ ] Remove `<meta name="robots" content="noindex, nofollow">` from `index.html`, `uvjeti/` and `privatnost/`
+- [ ] Have the terms and privacy notice reviewed (drafted from standard practice: free cancellation up to 24 h, data kept 12 months)
 - [ ] Remove the colour toggle (see above)
 - [ ] Connect real availability; `termini.js` is static, so two people can pick the same slot
 - [ ] Send customers an automatic confirmation email (Netlify Forms only notifies the studio)
